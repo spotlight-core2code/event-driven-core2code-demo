@@ -1,0 +1,11 @@
+{
+  "name": "event-driven-core2code-demo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "services/api",
+    "services/worker",
+    "services/dashboard"
+  ]
+}
+

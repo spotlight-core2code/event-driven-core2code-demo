@@ -1,0 +1,20 @@
+# Node
+node_modules/
+npm-debug.log
+pnpm-lock.yaml
+
+# Build artifacts
+dist/
+build/
+
+# Logs
+*.log
+logs/
+*.pid
+
+# OS junk
+.DS_Store
+
+# Docker
+docker-data/
+
