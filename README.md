@@ -1,51 +1,105 @@
-# Event-Driven Demo – Resilient Booking Pipeline
+# Event-driven core²code demo – Resilient Booking Pipeline
 
 This repository is a small event-driven demo that shows how I think about
-resilience, decoupling and failure handling in real-world systems.
+decoupling, resilience and failure handling in real-world systems.
 
-It implements a very small booking pipeline:
+It implements a minimal booking pipeline:
 
-1. A client sends a booking request to an API.
-2. The API publishes an event to a message broker.
+1. A client sends a booking request to an HTTP API.
+2. The API publishes an event to a NATS subject.
 3. A worker consumes the event and processes the booking.
-4. Failed events are sent to a dead-letter stream for inspection.
+4. Failed events are sent to a dead-letter subject for inspection.
+5. A small dashboard subscribes to events and exposes a simple HTTP endpoint.
 
-## High-Level Architecture
+## Architecture Overview
 
-- `services/api` – HTTP API that receives booking requests and publishes events
-- `services/worker` – background worker that consumes and processes events
-- `services/dashboard` – minimal dashboard or log endpoint
-- `infra/` – message broker configuration (e.g. NATS or Redis)
+- services/api  
+  HTTP API that validates input and publishes booking.requested events.
 
-The focus is not on the UI, but on the flow and the failure modes.
+- services/worker  
+  Background worker that consumes booking.requested and either confirms
+  the booking or sends it to a dead-letter stream.
+
+- services/dashboard  
+  Minimal service that subscribes to booking.* subjects and exposes a
+  simple HTTP endpoint to inspect recent events.
+
+- NATS  
+  Lightweight message broker used as the event backbone.
 
 ## Tech Stack
 
-- Node.js + TypeScript
-- NATS (or Redis Streams) as the message broker
-- Docker Compose for local orchestration
+- Node.js  
+- TypeScript  
+- NATS (with JetStream enabled)  
+- pnpm workspaces  
 
-## Flow
+## Getting Started
 
-- `POST /bookings` on the API:
-  - validates input,
-  - publishes `booking.requested` event.
-- Worker subscribes to `booking.requested`:
-  - tries to process the booking,
-  - on success: publishes `booking.confirmed`,
-  - on failure: publishes to a dead-letter subject.
-- Dashboard subscribes to `booking.*` and exposes a simple HTTP endpoint
-  that streams recent events.
+Prerequisites:
+- Node.js (>= 20)
+- pnpm
+- Docker (optional, for local broker via docker-compose)
 
-## Local Development
+Install dependencies from the repository root:
 
-### Prerequisites
+    pnpm install
 
-- Docker + Docker Compose
-- Node.js (>= 20.x) if you want to run services locally without Docker
+This will install all workspaces under services/.
 
-### Start via Docker Compose
+### Run services locally (without Docker)
 
-```bash
-docker-compose up --build
+In separate terminals:
+
+API:
+
+    pnpm --filter event-demo-api dev
+
+Worker:
+
+    pnpm --filter event-demo-worker dev
+
+Dashboard:
+
+    pnpm --filter event-demo-dashboard dev
+
+In addition, you need a running NATS broker. The simplest way is:
+
+    docker run --rm -p 4222:4222 -p 8222:8222 nats:2.10 -js
+
+### Run everything via docker-compose
+
+From the repository root:
+
+    docker-compose up --build
+
+This will start:
+- NATS
+- API on http://localhost:5000
+- Worker
+- Dashboard on http://localhost:5100
+
+## Example Requests
+
+Send a booking request:
+
+    curl -X POST http://localhost:5000/bookings \
+      -H "Content-Type: application/json" \
+      -d '{
+        "customerId": "cust-123",
+        "productId": "trip-456",
+        "requestedDate": "2025-01-10T10:00:00Z"
+      }'
+
+Inspect events via dashboard:
+
+    curl http://localhost:5100/events
+
+## When This Repository Is Useful
+
+- To demonstrate how I design event-driven systems.  
+- To show my approach to failure handling and dead-letter patterns.  
+- As a small but realistic architecture + code case study for someone.
+
+Strategy to life – Architecture to code.
 

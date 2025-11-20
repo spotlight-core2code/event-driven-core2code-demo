@@ -1,0 +1,39 @@
+version: "3.9"
+
+services:
+  nats:
+    image: nats:2.10
+    container_name: edcd-nats
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    command: ["-js"]
+
+  api:
+    build: ./services/api
+    container_name: edcd-api
+    environment:
+      - NATS_URL=nats://nats:4222
+      - PORT=5000
+    depends_on:
+      - nats
+
+  worker:
+    build: ./services/worker
+    container_name: edcd-worker
+    environment:
+      - NATS_URL=nats://nats:4222
+    depends_on:
+      - nats
+
+  dashboard:
+    build: ./services/dashboard
+    container_name: edcd-dashboard
+    environment:
+      - NATS_URL=nats://nats:4222
+      - PORT=5100
+    depends_on:
+      - nats
+    ports:
+      - "5100:5100"
+
